@@ -1,0 +1,19 @@
+# Runtime state and logs
+state.json
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# APKs and screenshots
+*.apk
+screen*.png
+
+# Locally generated SSH keypair (backend /api/ssh/setup)
+backend/.ssh-local/
+
+# Secrets — never commit these
+.env
+*.key
+adbkey*

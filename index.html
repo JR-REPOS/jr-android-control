@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JR Android Control</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171b22; --panel2:#1d232e; --border:#2b333f;
+    --text:#e8ecf1; --muted:#9aa7b5; --accent:#4da3ff; --accent-text:#06121f;
+    --ok:#2fbf71; --warn:#e0a800; --bad:#e5534b; --code:#0a0d11;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px; line-height:1.45;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  h1{font-size:22px;margin:0}
+  h2{font-size:17px;margin:0 0 10px}
+  h3{font-size:15px;margin:0 0 8px}
+  p{margin:6px 0}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  header.top{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    padding:14px 0 12px;border-bottom:1px solid var(--border);margin-bottom:14px;
+  }
+  header.top .spacer{flex:1}
+  .pill{
+    display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;
+    font-weight:600;border:1px solid var(--border);background:var(--panel2);color:var(--muted);
+  }
+  .pill.ok{color:#0b1f14;background:var(--ok);border-color:var(--ok)}
+  .pill.bad{color:#fff;background:var(--bad);border-color:var(--bad)}
+  .pill.warn{color:#1f1802;background:var(--warn);border-color:var(--warn)}
+  button{
+    background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:38px;
+  }
+  button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+  button.danger{border-color:var(--bad);color:#ff9d97}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:2px solid var(--accent);outline-offset:1px;
+  }
+  input,select,textarea{
+    background:var(--code);color:var(--text);border:1px solid var(--border);
+    border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px;width:100%;
+  }
+  textarea{width:100%;resize:vertical}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  label.inline{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:14px}
+  input[type="checkbox"]{width:18px;height:18px;min-height:0;accent-color:var(--accent)}
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px;
+  }
+  .banner{
+    background:#2a1a12;border:1px solid var(--warn);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:14px;
+  }
+  .banner h2{color:var(--warn)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .row > .grow{flex:1;min-width:180px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  code,pre{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+  }
+  pre{
+    background:var(--code);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0;
+  }
+  ol.steps{margin:8px 0;padding-left:22px}
+  ol.steps li{margin:8px 0}
+  nav.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  nav.tabs button{flex:1;min-width:120px;padding:10px;font-weight:600}
+  nav.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+  .control-grid{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;align-items:start}
+  .screen-frame{
+    position:relative;background:#000;border:2px solid var(--border);border-radius:18px;
+    overflow:hidden;aspect-ratio:720/1600;width:100%;max-width:380px;margin:0 auto;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .screen-frame img{
+    display:block;width:100%;height:100%;object-fit:contain;cursor:pointer;
+    -webkit-user-drag:none;
+  }
+  .screen-placeholder{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    text-align:center;color:var(--muted);padding:20px;
+  }
+  .stale-badge{
+    position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    background:var(--warn);color:#1f1802;font-weight:700;font-size:14px;
+    padding:4px 16px;border-radius:999px;letter-spacing:1px;pointer-events:none;
+  }
+  .screen-meta{text-align:center;margin:8px 0}
+  .btn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  .log{
+    background:var(--code);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px;height:180px;overflow-y:auto;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .log .err{color:#ff9d97}
+  .log .okline{color:#7ee2ae}
+  .output{
+    background:var(--code);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px;min-height:120px;max-height:320px;overflow-y:auto;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    white-space:pre-wrap;word-break:break-word;margin:8px 0;
+  }
+  .ui-elements{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:300px;overflow-y:auto}
+  .ui-elements button{text-align:left}
+  .app-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .app-item{
+    background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;
+  }
+  .app-item .pkg{font-weight:600;word-break:break-all}
+  .app-item .sizes{color:var(--muted);font-size:13px;margin:2px 0 8px}
+  .app-item .actions{display:flex;flex-wrap:wrap;gap:6px}
+  .app-item .actions button{padding:6px 10px;min-height:34px;font-size:13px}
+  .provider-card{
+    background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:12px;margin-bottom:12px;
+  }
+  .model-list{display:flex;flex-direction:column;gap:4px;margin:10px 0;max-height:320px;overflow-y:auto}
+  .model-list label{
+    display:flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:14px;
+    padding:4px 6px;border-radius:6px;word-break:break-all;
+  }
+  .confirm-box{
+    border:1px solid var(--warn);background:#2a2210;border-radius:8px;padding:12px;margin:10px 0;
+  }
+  footer{
+    border-top:1px solid var(--border);margin-top:20px;padding:14px 0 24px;
+    color:var(--muted);font-size:13px;text-align:center;
+  }
+  footer a{color:var(--accent)}
+  [hidden]{display:none !important}
+  @media (max-width:760px){
+    .wrap{padding:12px}
+    .control-grid{grid-template-columns:1fr}
+    .grid2{grid-template-columns:1fr}
+    .screen-frame{max-width:min(92vw,380px)}
+    .btn-grid{grid-template-columns:repeat(2,1fr)}
+    nav.tabs button{min-width:calc(50% - 4px)}
+    h1{font-size:19px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>JR Android Control</h1>
+    <span class="pill" id="statusPill">Checking backend…</span>
+    <span class="muted small" id="deviceInfo"></span>
+    <span class="spacer"></span>
+    <button type="button" id="settingsToggle" aria-expanded="false">Backend settings</button>
+  </header>
+
+  <section class="panel" id="settingsPanel" hidden>
+    <h2>Backend settings</h2>
+    <p class="muted small">The backend runs on your own machine and talks to the phone over wireless adb.
+      This page is static: it only calls the backend URL below.</p>
+    <div class="grid2">
+      <div>
+        <label for="backendUrl">Backend base URL</label>
+        <input id="backendUrl" type="url" placeholder="http://127.0.0.1:8765" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="backendToken">Backend token (optional)</label>
+        <input id="backendToken" type="password" placeholder="Leave blank if the backend has no token" autocomplete="off">
+      </div>
+    </div>
+    <p class="muted small">Saved in this browser's localStorage. The token, if set, is sent as
+      <code>Authorization: Bearer</code> to your backend only.</p>
+    <div class="row">
+      <button type="button" class="primary" id="settingsSave">Save settings</button>
+      <button type="button" id="settingsCheck">Check connection</button>
+    </div>
+  </section>
+
+  <section class="banner" id="backendBanner" hidden>
+    <h2>Backend unreachable</h2>
+    <p>No data is shown because the backend did not answer. To start it:</p>
+    <ol class="steps">
+      <li>On the computer that will control the phone, open a terminal in this package folder.</li>
+      <li>Run: <code>python3 backend/server.py</code> and leave it running.</li>
+      <li>Check the backend URL (and token, if you set one) under <strong>Backend settings</strong> above —
+        the default is <code>http://127.0.0.1:8765</code>.</li>
+      <li>Then connect the phone using the steps below.</li>
+    </ol>
+    <p class="small muted" id="backendError"></p>
+  </section>
+
+  <section class="panel" id="connectPanel">
+    <h2>Connect phone</h2>
+    <div class="row">
+      <input class="grow" id="endpointInput" type="text" placeholder="tcp://host:port  (paste the Pinggy address)"
+             autocomplete="off" spellcheck="false" aria-label="Pinggy tcp address">
+      <button type="button" class="primary" id="connectBtn">Connect</button>
+      <button type="button" id="disconnectBtn">Disconnect</button>
+    </div>
+    <p class="small muted" id="tunnelInfo"></p>
+    <p class="small" id="connectStatus" aria-live="polite"></p>
+    <ol class="steps">
+      <li>On the phone: <strong>Settings &gt; Developer options &gt; Wireless debugging</strong> — turn it
+        <strong>ON</strong> and note the port shown there.</li>
+      <li>Open <strong>Termux</strong> on the phone and run the commands below.
+        Enter the wireless-debugging port here so the command is filled in for you:
+        <div class="row" style="margin-top:8px">
+          <input id="portInput" type="number" min="1" max="65535" placeholder="Wireless debugging port, e.g. 37123"
+                 style="max-width:320px" aria-label="Wireless debugging port">
+          <button type="button" id="copyCmdBtn">Copy commands</button>
+        </div>
+        <pre id="sshCmd">termux-wake-lock
+ssh -p 443 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -R0:127.0.0.1:&lt;PORT&gt; tcp@free.pinggy.io</pre>
+      </li>
+      <li>Termux will print a <code>tcp://…</code> address. Paste it in the box above and tap
+        <strong>Connect</strong>.</li>
+    </ol>
+    <p class="small muted">Note: the free Pinggy tunnel lasts about <strong>60 minutes</strong>. When it
+      expires, re-run the Termux command and paste the new address.</p>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" data-tab="control" aria-selected="true">Control</button>
+    <button type="button" role="tab" data-tab="apps" aria-selected="false">Apps</button>
+    <button type="button" role="tab" data-tab="terminal" aria-selected="false">Terminal</button>
+    <button type="button" role="tab" data-tab="providers" aria-selected="false">AI Providers</button>
+  </nav>
+
+  <!-- ===================== CONTROL ===================== -->
+  <section id="tab-control" role="tabpanel">
+    <div class="control-grid">
+      <div>
+        <div class="screen-frame" id="screenFrame">
+          <img id="screenImg" alt="Phone screen" hidden>
+          <div class="screen-placeholder" id="screenPlaceholder">
+            No screenshot yet.<br>Connect the phone, then tap Refresh.
+          </div>
+          <div class="stale-badge" id="staleBadge" hidden>STALE</div>
+        </div>
+        <p class="screen-meta small muted" id="captureInfo">Not captured yet.</p>
+        <div class="row" style="justify-content:center">
+          <button type="button" class="primary" id="refreshBtn">Refresh screen</button>
+          <label class="inline"><input type="checkbox" id="autoRefresh" checked> Auto-refresh (3s)</label>
+        </div>
+        <div class="btn-grid">
+          <button type="button" data-key="back">Back</button>
+          <button type="button" data-key="home">Home</button>
+          <button type="button" data-key="recents">Recents</button>
+          <button type="button" data-key="wake">Wake</button>
+        </div>
+        <p class="small muted" style="text-align:center">Tap the screen image to tap the phone. Drag on it to swipe.</p>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>Type to phone</h3>
+          <form id="textForm" class="row">
+            <input class="grow" id="textInput" type="text" placeholder="Text to type on the phone" autocomplete="off">
+            <button type="submit" class="primary">Send</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Shell (adb)</h3>
+          <form id="shellForm" class="row">
+            <input class="grow" id="shellInput" type="text" placeholder="Shell command, e.g. dumpsys battery"
+                   autocomplete="off" spellcheck="false">
+            <button type="submit" class="primary">Run</button>
+          </form>
+          <div class="output" id="shellOutput">Output will appear here.</div>
+        </div>
+
+        <div class="panel">
+          <h3>On-screen elements</h3>
+          <button type="button" id="uiBtn">List UI elements</button>
+          <p class="small muted">Tap a listed element to tap it on the phone.</p>
+          <div class="ui-elements" id="uiElements"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Activity log</h3>
+          <div class="log" id="activityLog" aria-live="polite"></div>
+          <div class="row" style="margin-top:8px">
+            <button type="button" id="clearLogBtn">Clear log</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>AI Auto Control</h2>
+      <p class="small muted">The chosen model looks at the screen and proposes one action per step.
+        Destructive or outward actions pause for your approval.</p>
+      <label for="aiGoal">Goal</label>
+      <input id="aiGoal" type="text" placeholder="e.g. Open Settings and turn on Do Not Disturb" autocomplete="off">
+      <div class="grid2">
+        <div>
+          <label for="aiModel">Model</label>
+          <select id="aiModel"></select>
+          <p class="small muted">Built-in model is only available inside the Muse Space version.
+            Here, add a provider on the AI Providers tab and tick models as available.</p>
+        </div>
+        <div>
+          <label for="aiMaxSteps">Max steps</label>
+          <input id="aiMaxSteps" type="number" min="1" max="100" value="15">
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="primary" id="aiStartBtn">Start</button>
+        <button type="button" id="aiStopBtn" disabled>Stop</button>
+        <span class="muted small" id="aiStatus"></span>
+      </div>
+      <div class="confirm-box" id="aiConfirm" hidden>
+        <h3>Approval needed</h3>
+        <p class="small">The model proposed this action. It has <strong>not</strong> run yet:</p>
+        <pre id="aiProposed"></pre>
+        <div class="row">
+          <button type="button" class="primary" id="aiApproveBtn">Approve and run</button>
+          <button type="button" class="danger" id="aiRejectBtn">Reject and stop</button>
+        </div>
+      </div>
+      <label>Step log</label>
+      <div class="log" id="aiLog" style="height:200px"></div>
+    </div>
+  </section>
+
+  <!-- ===================== APPS ===================== -->
+  <section id="tab-apps" role="tabpanel" hidden>
+    <div class="panel">
+      <h2>Installed apps</h2>
+      <div class="row">
+        <button type="button" class="primary" id="loadAppsBtn">Load apps</button>
+        <input class="grow" id="appSearch" type="search" placeholder="Filter by package name" autocomplete="off">
+        <label class="inline"><input type="checkbox" id="systemApps"> Include system apps</label>
+        <select id="appSort" style="width:auto" aria-label="Sort apps">
+          <option value="size">Sort: largest first</option>
+          <option value="name">Sort: name A–Z</option>
+        </select>
+      </div>
+      <p class="small muted" id="appsInfo">Apps are not loaded yet.</p>
+      <div class="output" id="appsOutput" style="min-height:44px">App action results will appear here.</div>
+      <div class="app-list" id="appList"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Install an APK</h2>
+      <h3>Upload a file</h3>
+      <div class="row">
+        <input class="grow" id="apkFile" type="file" accept=".apk,application/vnd.android.package-archive">
+        <button type="button" class="primary" id="installUploadBtn">Install uploaded APK</button>
+      </div>
+      <h3 style="margin-top:16px">Install from URL</h3>
+      <div class="row">
+        <input class="grow" id="apkUrl" type="url" placeholder="Direct link to an .apk file" autocomplete="off" spellcheck="false">
+        <button type="button" class="primary" id="installUrlBtn">Install from URL</button>
+      </div>
+      <p class="small muted">You will be asked to confirm before anything is installed. Only install APKs from sources you trust.</p>
+      <div class="output" id="installOutput">Install result will appear here.</div>
+    </div>
+  </section>
+
+  <!-- ===================== TERMINAL ===================== -->
+  <section id="tab-terminal" role="tabpanel" hidden>
+    <div class="panel">
+      <h2>Termux terminal</h2>
+      <p class="small muted">Runs a command inside Termux on the phone. Use the up/down arrow keys for history.</p>
+      <div class="output" id="termuxOutput" style="min-height:200px"></div>
+      <form id="termuxForm" class="row">
+        <input class="grow" id="termuxInput" type="text" placeholder="Termux command, e.g. uname -a"
+               autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary">Run</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>SSH into Termux</h2>
+      <p class="small muted">Set up SSH once (installs a key for the backend), then run commands over SSH.</p>
+      <div class="row">
+        <button type="button" class="primary" id="sshSetupBtn">Set up SSH</button>
+      </div>
+      <div class="output" id="sshOutput" style="min-height:160px"></div>
+      <form id="sshForm" class="row">
+        <input class="grow" id="sshInput" type="text" placeholder="SSH command, e.g. whoami"
+               autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary">Run via SSH</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================== AI PROVIDERS ===================== -->
+  <section id="tab-providers" role="tabpanel" hidden>
+    <div class="panel">
+      <h2>AI providers</h2>
+      <p class="small muted">Add any OpenAI-compatible provider. <strong>Keys stay in this browser's
+        localStorage</strong> and are sent only to your own backend, which uses them for the provider
+        call. They are never sent anywhere else by this page.</p>
+      <div class="grid2">
+        <div>
+          <label for="providerName">Name</label>
+          <input id="providerName" type="text" placeholder="e.g. My provider" autocomplete="off">
+        </div>
+        <div>
+          <label for="providerBaseUrl">Base URL</label>
+          <input id="providerBaseUrl" type="url" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <label for="providerApiKey">API key</label>
+      <input id="providerApiKey" type="password" placeholder="API key" autocomplete="off">
+      <p class="small muted" id="providerKeyHint" hidden>Editing: leave the key blank to keep the stored key.</p>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="primary" id="providerSaveBtn">Add provider</button>
+        <button type="button" id="providerCancelBtn" hidden>Cancel edit</button>
+      </div>
+    </div>
+    <p class="small" id="providerStatus" aria-live="polite"></p>
+    <div id="providerList"></div>
+  </section>
+
+  <footer>
+    Created by Jamie Reddin &middot;
+    <a href="https://github.com/JR-REPOS" target="_blank" rel="noopener">github.com/JR-REPOS</a>
+    &middot; MIT
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function escapeHtml(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function nowTime(){ return new Date().toLocaleTimeString(); }
+
+function logLine(msg, cls){
+  var el = $("activityLog");
+  var line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = "[" + nowTime() + "] " + msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function logError(context, err){
+  var msg = (err && err.message) ? err.message : String(err);
+  logLine(context + ": " + msg, "err");
+  return msg;
+}
+
+/* ---------- settings ---------- */
+var DEFAULT_BACKEND = "http://127.0.0.1:8765";
+function backendBase(){
+  var v = (localStorage.getItem("jr-ac-backend") || DEFAULT_BACKEND).trim();
+  return v.replace(/\/+$/, "");
+}
+function backendToken(){
+  return (localStorage.getItem("jr-ac-token") || "").trim();
+}
+function authHeaders(extra){
+  var h = extra || {};
+  var t = backendToken();
+  if (t) h["Authorization"] = "Bearer " + t;
+  return h;
+}
+
+/* JSON API call. Throws Error with the backend's error text verbatim. */
+function api(path, options){
+  options = options || {};
+  var init = { method: options.method || (options.body !== undefined ? "POST" : "GET") };
+  var headers = authHeaders({});
+  if (options.body !== undefined){
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(options.body);
+  }
+  init.headers = headers;
+  return fetch(backendBase() + path, init).then(function(res){
+    return res.text().then(function(text){
+      var data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { /* keep raw text */ }
+      if (!res.ok){
+        var msg = (data && data.error) ? data.error
+                : (text || ("HTTP " + res.status));
+        throw new Error(msg);
+      }
+      return data;
+    });
+  });
+}
+
+/* ---------- status ---------- */
+var state = {
+  connected: false,
+  backendUp: false,
+  lastCaptureAt: null,     /* Date of last successful screenshot (client clock) */
+  capturedAtHeader: null,  /* X-Captured-At value, if sent */
+  screenshotFailed: false,
+  refreshing: false,
+  objectUrl: null,
+  activeTab: "control"
+};
+
+function setPill(text, cls){
+  var pill = $("statusPill");
+  pill.textContent = text;
+  pill.className = "pill" + (cls ? " " + cls : "");
+}
+
+function checkStatus(){
+  return api("/api/status").then(function(s){
+    state.backendUp = true;
+    $("backendBanner").hidden = true;
+    state.connected = !!(s && s.connected);
+    if (state.connected){
+      setPill("Connected", "ok");
+      var bits = [];
+      if (s.model) bits.push(s.model);
+      if (s.android) bits.push("Android " + s.android);
+      if (s.battery && s.battery.level != null){
+        bits.push("Battery " + s.battery.level + "%" +
+          (s.battery.status ? " (" + s.battery.status + ")" : ""));
+      }
+      $("deviceInfo").textContent = bits.join(" · ");
+    } else {
+      setPill("Disconnected", "warn");
+      $("deviceInfo").textContent = (s && s.state) ? ("State: " + s.state) : "";
+    }
+    if (s && s.tunnel){
+      $("tunnelInfo").textContent = "Tunnel: " + (s.tunnel.host || "") +
+        (s.tunnel.port ? ":" + s.tunnel.port : "") +
+        (s.tunnel.connected_at ? " · connected at " + s.tunnel.connected_at : "");
+    } else {
+      $("tunnelInfo").textContent = "";
+    }
+    return s;
+  }).catch(function(err){
+    state.backendUp = false;
+    state.connected = false;
+    setPill("Backend unreachable", "bad");
+    $("deviceInfo").textContent = "";
+    $("backendBanner").hidden = false;
+    $("backendError").textContent = "Error: " + ((err && err.message) || String(err));
+    throw err;
+  });
+}
+
+/* ---------- screenshot ---------- */
+function updateStale(){
+  var badge = $("staleBadge");
+  var info = $("captureInfo");
+  if (!state.lastCaptureAt){
+    badge.hidden = true;
+    return;
+  }
+  var ageSec = Math.round((Date.now() - state.lastCaptureAt.getTime()) / 1000);
+  var stale = state.screenshotFailed || ageSec > 10 || !state.connected;
+  badge.hidden = !stale;
+  var when = state.capturedAtHeader || state.lastCaptureAt.toLocaleTimeString();
+  info.textContent = "Captured: " + when + " (" + ageSec + "s ago)" +
+    (stale ? " — STALE, not live" : "");
+}
+
+function refreshScreenshot(manual){
+  if (state.refreshing) return Promise.resolve();
+  state.refreshing = true;
+  return fetch(backendBase() + "/api/screenshot", { headers: authHeaders({}) })
+    .then(function(res){
+      var ctype = res.headers.get("Content-Type") || "";
+      if (!res.ok || ctype.indexOf("image") === -1){
+        return res.text().then(function(text){
+          var msg = text;
+          try { var d = JSON.parse(text); if (d && d.error) msg = d.error; } catch (e) {}
+          throw new Error(msg || ("HTTP " + res.status));
+        });
+      }
+      state.capturedAtHeader = res.headers.get("X-Captured-At");
+      return res.blob();
+    })
+    .then(function(blob){
+      if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+      state.objectUrl = URL.createObjectURL(blob);
+      var img = $("screenImg");
+      img.src = state.objectUrl;
+      img.hidden = false;
+      $("screenPlaceholder").hidden = true;
+      state.lastCaptureAt = new Date();
+      state.screenshotFailed = false;
+      updateStale();
+    })
+    .catch(function(err){
+      state.screenshotFailed = true;
+      updateStale();
+      if (manual) logError("Screenshot failed", err);
+    })
+    .then(function(){ state.refreshing = false; });
+}
+
+/* Map a pointer event on the displayed image to device pixels. */
+function deviceCoords(evt){
+  var img = $("screenImg");
+  var rect = img.getBoundingClientRect();
+  var natW = img.naturalWidth || 720;
+  var natH = img.naturalHeight || 1600;
+  var x = Math.round((evt.clientX - rect.left) / rect.width * natW);
+  var y = Math.round((evt.clientY - rect.top) / rect.height * natH);
+  x = Math.max(0, Math.min(natW - 1, x));
+  y = Math.max(0, Math.min(natH - 1, y));
+  return { x: x, y: y };
+}
+
+function afterAction(promise, label){
+  return promise.then(function(){
+    logLine(label + " OK", "okline");
+    setTimeout(function(){ refreshScreenshot(false); }, 350);
+  }).catch(function(err){ logError(label + " failed", err); });
+}
+
+/* ---------- connect panel ---------- */
+function updateSshCmd(){
+  var port = $("portInput").value.trim();
+  var shown = port ? port : "<PORT>";
+  $("sshCmd").textContent =
+    "termux-wake-lock\n" +
+    "ssh -p 443 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 " +
+    "-R0:127.0.0.1:" + shown + " tcp@free.pinggy.io";
+}
+
+/* ---------- apps ---------- */
+var appsCache = [];
+function fmtBytes(n){
+  if (n == null || isNaN(n)) return "—";
+  var units = ["B", "KB", "MB", "GB"];
+  var i = 0, v = Number(n);
+  while (v >= 1024 && i < units.length - 1){ v /= 1024; i++; }
+  return (i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)) + " " + units[i];
+}
+function renderApps(){
+  var q = $("appSearch").value.trim().toLowerCase();
+  var sort = $("appSort").value;
+  var list = appsCache.filter(function(a){
+    return !q || String(a.package || "").toLowerCase().indexOf(q) !== -1;
+  });
+  list.sort(function(a, b){
+    if (sort === "name") return String(a.package).localeCompare(String(b.package));
+    return (b.total_bytes || 0) - (a.total_bytes || 0);
+  });
+  var html = "";
+  list.forEach(function(a){
+    var pkg = escapeHtml(a.package);
+    html += '<div class="app-item">' +
+      '<div class="pkg">' + pkg + '</div>' +
+      '<div class="sizes">Total ' + fmtBytes(a.total_bytes) +
+        ' · App ' + fmtBytes(a.app_bytes) +
+        ' · Data ' + fmtBytes(a.data_bytes) +
+        ' · Cache ' + fmtBytes(a.cache_bytes) + '</div>' +
+      '<div class="actions">' +
+        '<button type="button" data-app-action="open" data-pkg="' + pkg + '">Open</button>' +
+        '<button type="button" data-app-action="info" data-pkg="' + pkg + '">Info</button>' +
+        '<button type="button" data-app-action="store" data-pkg="' + pkg + '">Store</button>' +
+        '<button type="button" data-app-action="version" data-pkg="' + pkg + '">Version</button>' +
+        '<button type="button" class="danger" data-app-action="uninstall" data-pkg="' + pkg + '">Uninstall</button>' +
+      '</div></div>';
+  });
+  $("appList").innerHTML = html ||
+    '<p class="muted">No apps match. Load apps first, or clear the filter.</p>';
+  $("appsInfo").textContent = "Showing " + list.length + " of " + appsCache.length + " apps.";
+}
+
+/* ---------- providers ---------- */
+function loadProviders(){
+  try {
+    var raw = localStorage.getItem("jr-ac-providers");
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function saveProviders(list){
+  localStorage.setItem("jr-ac-providers", JSON.stringify(list));
+}
+var providers = loadProviders();
+var editingProviderId = null;
+
+function maskedKey(key){
+  if (!key) return "(no key stored)";
+  return "••••" + String(key).slice(-4);
+}
+function findProvider(id){
+  for (var i = 0; i < providers.length; i++){
+    if (providers[i].id === id) return providers[i];
+  }
+  return null;
+}
+
+function renderProviders(){
+  var wrap = $("providerList");
+  if (!providers.length){
+    wrap.innerHTML = '<div class="panel"><p class="muted">No providers yet. Add one above.</p></div>';
+    return;
+  }
+  var html = "";
+  providers.forEach(function(p){
+    var models = p.models || [];
+    html += '<div class="provider-card" data-provider="' + escapeHtml(p.id) + '">' +
+      '<h3>' + escapeHtml(p.name || "(unnamed)") + '</h3>' +
+      '<p class="small muted">' + escapeHtml(p.base_url || "") +
+        ' · Key: ' + escapeHtml(maskedKey(p.api_key)) + '</p>' +
+      '<div class="row">' +
+        '<button type="button" data-prov-action="fetch">Fetch models</button>' +
+        '<button type="button" data-prov-action="edit">Edit</button>' +
+        '<button type="button" class="danger" data-prov-action="delete">Delete</button>' +
+      '</div>';
+    if (models.length){
+      html += '<p class="small muted" style="margin-top:10px">Ticked models are available in AI Auto Control.</p>' +
+        '<div class="row">' +
+          '<button type="button" data-prov-action="select-all">Select all</button>' +
+          '<button type="button" data-prov-action="select-none">Select none</button>' +
+        '</div><div class="model-list">';
+      models.forEach(function(m, idx){
+        html += '<label><input type="checkbox" data-model-idx="' + idx + '"' +
+          (m.available ? " checked" : "") + '> <span>' +
+          escapeHtml(m.alias ? (m.alias + "  (" + m.id + ")") : m.id) +
+          '</span></label>';
+      });
+      html += '</div>';
+    } else {
+      html += '<p class="small muted" style="margin-top:10px">No models yet — fetch them, or add one manually below.</p>';
+    }
+    html += '<div class="row" style="margin-top:8px">' +
+        '<input class="grow" type="text" data-manual-id placeholder="Manual model ID" autocomplete="off" spellcheck="false">' +
+        '<input class="grow" type="text" data-manual-alias placeholder="Alias (optional)" autocomplete="off">' +
+        '<button type="button" data-prov-action="add-model">Add model</button>' +
+      '</div></div>';
+  });
+  wrap.innerHTML = html;
+}
+
+/* Model picker for AI Auto Control: available custom models grouped by provider. */
+function renderModelPicker(){
+  var sel = $("aiModel");
+  var previous = sel.value;
+  sel.innerHTML = "";
+  var builtin = document.createElement("option");
+  builtin.value = "";
+  builtin.textContent = "Built-in model (Muse Space only)";
+  builtin.disabled = true;
+  sel.appendChild(builtin);
+  var any = false;
+  providers.forEach(function(p){
+    var avail = (p.models || []).filter(function(m){ return m.available; });
+    if (!avail.length) return;
+    var group = document.createElement("optgroup");
+    group.label = p.name || p.base_url || "Provider";
+    avail.forEach(function(m){
+      var opt = document.createElement("option");
+      opt.value = p.id + "\n" + m.id;
+      opt.textContent = m.alias || m.id;
+      group.appendChild(opt);
+      any = true;
+    });
+    sel.appendChild(group);
+  });
+  if (!any){
+    var none = document.createElement("option");
+    none.value = "";
+    none.textContent = "No custom models available — add a provider first";
+    none.disabled = true;
+    none.selected = true;
+    sel.appendChild(none);
+  } else if (previous) {
+    sel.value = previous;
+  }
+}
+function selectedModel(){
+  var v = $("aiModel").value;
+  if (!v) return null;
+  var parts = v.split("\n");
+  var p = findProvider(parts[0]);
+  if (!p) return null;
+  return { provider: p, modelId: parts.slice(1).join("\n") };
+}
+
+/* ---------- AI Auto Control ---------- */
+var ai = { running: false, stopRequested: false, confirmResolve: null };
+function aiLog(msg, cls){
+  var el = $("aiLog");
+  var line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = "[" + nowTime() + "] " + msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function aiSetRunning(running){
+  ai.running = running;
+  $("aiStartBtn").disabled = running;
+  $("aiStopBtn").disabled = !running;
+  $("aiStatus").textContent = running ? "Running…" : "";
+}
+function waitForConfirmation(proposed){
+  $("aiProposed").textContent =
+    (typeof proposed === "string") ? proposed : JSON.stringify(proposed, null, 2);
+  $("aiConfirm").hidden = false;
+  return new Promise(function(resolve){ ai.confirmResolve = resolve; });
+}
+
+function runAi(){
+  var goal = $("aiGoal").value.trim();
+  var chosen = selectedModel();
+  var maxSteps = parseInt($("aiMaxSteps").value, 10) || 15;
+  if (!goal){ aiLog("Enter a goal first.", "err"); return; }
+  if (!chosen){
+    aiLog("Pick an available custom model first (AI Providers tab). " +
+          "The built-in model only works in the Muse Space version.", "err");
+    return;
+  }
+  ai.stopRequested = false;
+  aiSetRunning(true);
+  aiLog("Starting. Goal: " + goal + " · Model: " + chosen.modelId +
+        " · Max steps: " + maxSteps);
+  var history = [];
+  var step = 0;
+
+  function finish(msg, cls){
+    aiLog(msg, cls);
+    $("aiConfirm").hidden = true;
+    aiSetRunning(false);
+    refreshScreenshot(false);
+  }
+  function next(){
+    if (ai.stopRequested){ finish("Stopped by you."); return; }
+    if (step >= maxSteps){ finish("Stopped: max steps (" + maxSteps + ") reached.", "err"); return; }
+    step++;
+    aiLog("Step " + step + "/" + maxSteps + " — asking the model…");
+    api("/api/ai/step", { body: {
+      base_url: chosen.provider.base_url,
+      api_key: chosen.provider.api_key,
+      model: chosen.modelId,
+      goal: goal,
+      history: history
+    }}).then(function(res){
+      res = res || {};
+      history.push(res);
+      if (res.log) aiLog(String(res.log));
+      if (res.reason) aiLog("Reason: " + res.reason);
+      if (res.action) aiLog("Action: " +
+        (typeof res.action === "string" ? res.action : JSON.stringify(res.action)));
+      var actionName = (typeof res.action === "string") ? res.action.toLowerCase()
+        : ((res.action && (res.action.type || res.action.action)) || "").toLowerCase();
+
+      if (res.needs_confirmation){
+        aiLog("Waiting for your approval…");
+        return waitForConfirmation(res.proposed != null ? res.proposed : res.action)
+          .then(function(approved){
+            $("aiConfirm").hidden = true;
+            if (!approved){
+              history.push({ rejected: true, proposed: res.proposed });
+              finish("Rejected by you. Stopped.", "err");
+              return;
+            }
+            return api("/api/ai/execute", { body: { proposed: res.proposed } })
+              .then(function(execRes){
+                history.push({ executed_after_approval: true, result: execRes });
+                aiLog("Approved action executed.", "okline");
+                setTimeout(function(){ refreshScreenshot(false); }, 350);
+                next();
+              });
+          });
+      }
+      if (actionName === "done" || actionName === "finish" || actionName === "complete"){
+        finish("Done.", "okline"); return;
+      }
+      if (actionName === "stuck" || actionName === "failed" || actionName === "error"){
+        finish("Model reported it is stuck. Stopped.", "err"); return;
+      }
+      if (res.executed) setTimeout(function(){ refreshScreenshot(false); }, 350);
+      next();
+    }).catch(function(err){
+      finish("Error: " + ((err && err.message) || String(err)), "err");
+    });
+  }
+  next();
+}
+
+/* ---------- terminal history ---------- */
+function wireHistory(inputId, store){
+  var idx = null;
+  $(inputId).addEventListener("keydown", function(evt){
+    if (evt.key === "ArrowUp"){
+      if (!store.length) return;
+      evt.preventDefault();
+      idx = (idx === null) ? store.length - 1 : Math.max(0, idx - 1);
+      evt.target.value = store[idx];
+    } else if (evt.key === "ArrowDown"){
+      if (idx === null) return;
+      evt.preventDefault();
+      idx++;
+      if (idx >= store.length){ idx = null; evt.target.value = ""; }
+      else evt.target.value = store[idx];
+    }
+  });
+  return { reset: function(){ idx = null; } };
+}
+var termuxHistory = [], sshHistory = [];
+var termuxHistCtl = wireHistory("termuxInput", termuxHistory);
+var sshHistCtl = wireHistory("sshInput", sshHistory);
+
+function appendOutput(id, text){
+  var el = $(id);
+  el.textContent += text;
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ---------- wiring ---------- */
+document.addEventListener("DOMContentLoaded", function(){
+  /* settings */
+  $("backendUrl").value = localStorage.getItem("jr-ac-backend") || DEFAULT_BACKEND;
+  $("backendToken").value = localStorage.getItem("jr-ac-token") || "";
+  $("settingsToggle").addEventListener("click", function(){
+    var panel = $("settingsPanel");
+    panel.hidden = !panel.hidden;
+    this.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  $("settingsSave").addEventListener("click", function(){
+    var url = $("backendUrl").value.trim() || DEFAULT_BACKEND;
+    localStorage.setItem("jr-ac-backend", url.replace(/\/+$/, ""));
+    localStorage.setItem("jr-ac-token", $("backendToken").value.trim());
+    logLine("Backend settings saved: " + backendBase());
+    checkStatus().catch(function(){});
+  });
+  $("settingsCheck").addEventListener("click", function(){
+    checkStatus().then(function(){ logLine("Backend reachable.", "okline"); })
+      .catch(function(err){ logError("Backend check failed", err); });
+  });
+
+  /* tabs */
+  var tabBtns = document.querySelectorAll("nav.tabs button");
+  tabBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.activeTab = btn.getAttribute("data-tab");
+      tabBtns.forEach(function(b){
+        b.setAttribute("aria-selected", String(b === btn));
+      });
+      ["control", "apps", "terminal", "providers"].forEach(function(name){
+        $("tab-" + name).hidden = (name !== state.activeTab);
+      });
+      if (state.activeTab === "control" && state.connected) refreshScreenshot(false);
+    });
+  });
+
+  /* connect */
+  $("portInput").addEventListener("input", updateSshCmd);
+  updateSshCmd();
+  $("copyCmdBtn").addEventListener("click", function(){
+    var text = $("sshCmd").textContent;
+    function done(){ logLine("Termux commands copied.", "okline"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(err){
+        logError("Copy failed — select the text manually", err);
+      });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { logError("Copy failed — select the text manually", e); }
+      document.body.removeChild(ta);
+    }
+  });
+  $("connectBtn").addEventListener("click", function(){
+    var endpoint = $("endpointInput").value.trim();
+    if (!endpoint){ logLine("Paste the tcp:// Pinggy address first.", "err"); return; }
+    logLine("Connecting to " + endpoint + " …");
+    $("connectStatus").textContent = "Connecting…";
+    api("/api/connect", { body: { endpoint: endpoint } })
+      .then(function(){
+        logLine("Connected.", "okline");
+        $("connectStatus").textContent = "Connected.";
+        return checkStatus();
+      })
+      .then(function(){ refreshScreenshot(true); })
+      .catch(function(err){ $("connectStatus").textContent = "Connect failed: " + ((err && err.message) || String(err)); logError("Connect failed", err); checkStatus().catch(function(){}); });
+  });
+  $("disconnectBtn").addEventListener("click", function(){
+    api("/api/disconnect", { body: {} })
+      .then(function(){
+        logLine("Disconnected.");
+        $("connectStatus").textContent = "Disconnected.";
+        state.connected = false;
+        updateStale();
+        return checkStatus();
+      })
+      .catch(function(err){ logError("Disconnect failed", err); });
+  });
+
+  /* screen interaction: tap vs drag-swipe */
+  var pointerStart = null;
+  var img = $("screenImg");
+  img.addEventListener("pointerdown", function(evt){
+    evt.preventDefault();
+    pointerStart = { x: evt.clientX, y: evt.clientY, t: Date.now(),
+                     device: deviceCoords(evt) };
+  });
+  img.addEventListener("pointerup", function(evt){
+    if (!pointerStart) return;
+    var start = pointerStart;
+    pointerStart = null;
+    var dx = evt.clientX - start.x, dy = evt.clientY - start.y;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    var end = deviceCoords(evt);
+    if (dist < 12){
+      afterAction(api("/api/tap", { body: { x: end.x, y: end.y } }),
+                  "Tap (" + end.x + "," + end.y + ")");
+    } else {
+      var ms = Math.max(100, Math.min(1500, Date.now() - start.t));
+      afterAction(api("/api/swipe", { body: {
+                    x1: start.device.x, y1: start.device.y,
+                    x2: end.x, y2: end.y, ms: ms } }),
+                  "Swipe (" + start.device.x + "," + start.device.y + ") -> (" +
+                  end.x + "," + end.y + ")");
+    }
+  });
+  img.addEventListener("pointercancel", function(){ pointerStart = null; });
+
+  $("refreshBtn").addEventListener("click", function(){ refreshScreenshot(true); });
+  document.querySelectorAll("[data-key]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-key");
+      afterAction(api("/api/key", { body: { key: key } }), "Key " + key);
+    });
+  });
+
+  /* type to phone */
+  $("textForm").addEventListener("submit", function(evt){
+    evt.preventDefault();
+    var text = $("textInput").value;
+    if (!text) return;
+    afterAction(api("/api/text", { body: { text: text } }), "Type text")
+      .then(function(){ $("textInput").value = ""; });
+  });
+
+  /* shell */
+  $("shellForm").addEventListener("submit", function(evt){
+    evt.preventDefault();
+    var cmd = $("shellInput").value.trim();
+    if (!cmd) return;
+    $("shellOutput").textContent = "$ " + cmd + "\nRunning…";
+    api("/api/shell", { body: { command: cmd } })
+      .then(function(res){
+        $("shellOutput").textContent = "$ " + cmd + "\n" +
+          ((res && res.output != null) ? res.output : JSON.stringify(res, null, 2));
+      })
+      .catch(function(err){
+        $("shellOutput").textContent = "$ " + cmd + "\nError: " +
+          ((err && err.message) || String(err));
+        logError("Shell failed", err);
+      });
+  });
+
+  /* UI elements */
+  $("uiBtn").addEventListener("click", function(){
+    var box = $("uiElements");
+    box.innerHTML = '<p class="muted small">Loading…</p>';
+    api("/api/ui").then(function(res){
+      var els = (res && res.elements) || [];
+      box.innerHTML = "";
+      if (!els.length){
+        box.innerHTML = '<p class="muted small">No labelled elements found on screen.</p>';
+        return;
+      }
+      els.forEach(function(el){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = (el.text || "(no label)") + "  (" + el.x + "," + el.y + ")";
+        b.addEventListener("click", function(){
+          afterAction(api("/api/tap", { body: { x: el.x, y: el.y } }),
+                      "Tap element \"" + (el.text || "") + "\"");
+        });
+        box.appendChild(b);
+      });
+    }).catch(function(err){
+      box.innerHTML = "";
+      logError("UI elements failed", err);
+    });
+  });
+
+  $("clearLogBtn").addEventListener("click", function(){
+    $("activityLog").innerHTML = "";
+  });
+
+  /* apps */
+  $("loadAppsBtn").addEventListener("click", function(){
+    $("appsInfo").textContent = "Loading apps…";
+    var system = $("systemApps").checked ? "1" : "0";
+    api("/api/apps?system=" + system).then(function(res){
+      appsCache = (res && res.apps) || [];
+      renderApps();
+      logLine("Loaded " + appsCache.length + " apps.", "okline");
+    }).catch(function(err){
+      $("appsInfo").textContent = "Failed to load apps: " +
+        ((err && err.message) || String(err));
+      logError("Load apps failed", err);
+    });
+  });
+  $("appSearch").addEventListener("input", renderApps);
+  $("appSort").addEventListener("change", renderApps);
+  $("systemApps").addEventListener("change", function(){
+    if (appsCache.length) $("loadAppsBtn").click();
+  });
+  $("appList").addEventListener("click", function(evt){
+    var btn = evt.target.closest("[data-app-action]");
+    if (!btn) return;
+    var pkg = btn.getAttribute("data-pkg");
+    var action = btn.getAttribute("data-app-action");
+    if (action === "uninstall" &&
+        !confirm("Uninstall " + pkg + "? This removes the app and its data.")){
+      return;
+    }
+    var req = (action === "open")
+      ? api("/api/open", { body: { package: pkg } })
+      : api("/api/apps/action", { body: { package: pkg, action: action } });
+    req
+      .then(function(res){
+        var detail = "";
+        if (res && res.output) detail = ": " + res.output;
+        else if (res && res.version) detail = ": " + res.version;
+        else if (res && Object.keys(res).length) detail = ": " + JSON.stringify(res);
+        logLine("App " + action + " " + pkg + " OK" + detail, "okline");
+        $("appsOutput").textContent = action + " " + pkg + " OK" + detail;
+        if (action === "uninstall") $("loadAppsBtn").click();
+        if (action === "open") setTimeout(function(){ refreshScreenshot(false); }, 600);
+      })
+      .catch(function(err){
+        $("appsOutput").textContent = action + " " + pkg + " failed: " + ((err && err.message) || String(err));
+        logError("App " + action + " " + pkg + " failed", err);
+      });
+  });
+
+  /* install */
+  $("installUploadBtn").addEventListener("click", function(){
+    var file = $("apkFile").files[0];
+    if (!file){ $("installOutput").textContent = "Choose an APK file first."; return; }
+    if (!confirm("Install " + file.name + " (" + fmtBytes(file.size) + ") on the phone?")) return;
+    $("installOutput").textContent = "Uploading " + file.name + " …";
+    file.arrayBuffer().then(function(buf){
+      return fetch(backendBase() + "/api/install-upload", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/octet-stream" }),
+        body: buf
+      });
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+        if (!res.ok) throw new Error((data && data.error) || text || ("HTTP " + res.status));
+        $("installOutput").textContent = "Install result: " +
+          ((data && data.output) || text || "OK");
+        logLine("APK upload install finished.", "okline");
+      });
+    }).catch(function(err){
+      $("installOutput").textContent = "Install failed: " +
+        ((err && err.message) || String(err));
+      logError("APK upload install failed", err);
+    });
+  });
+  $("installUrlBtn").addEventListener("click", function(){
+    var url = $("apkUrl").value.trim();
+    if (!url){ $("installOutput").textContent = "Enter an APK URL first."; return; }
+    if (!confirm("Download and install the APK from this URL?\n" + url)) return;
+    $("installOutput").textContent = "Installing from URL…";
+    api("/api/install", { body: { url: url } })
+      .then(function(res){
+        $("installOutput").textContent = "Install result: " +
+          ((res && res.output) || JSON.stringify(res, null, 2) || "OK");
+        logLine("APK URL install finished.", "okline");
+      })
+      .catch(function(err){
+        $("installOutput").textContent = "Install failed: " +
+          ((err && err.message) || String(err));
+        logError("APK URL install failed", err);
+      });
+  });
+
+  /* terminal */
+  $("termuxForm").addEventListener("submit", function(evt){
+    evt.preventDefault();
+    var cmd = $("termuxInput").value.trim();
+    if (!cmd) return;
+    termuxHistory.push(cmd);
+    termuxHistCtl.reset();
+    $("termuxInput").value = "";
+    appendOutput("termuxOutput", "$ " + cmd + "\n");
+    api("/api/termux", { body: { command: cmd } })
+      .then(function(res){
+        appendOutput("termuxOutput",
+          ((res && res.output != null) ? res.output : JSON.stringify(res, null, 2)) + "\n");
+      })
+      .catch(function(err){
+        appendOutput("termuxOutput", "Error: " + ((err && err.message) || String(err)) + "\n");
+        logError("Termux command failed", err);
+      });
+  });
+  $("sshSetupBtn").addEventListener("click", function(){
+    appendOutput("sshOutput", "Setting up SSH…\n");
+    api("/api/ssh/setup", { body: {} })
+      .then(function(res){
+        appendOutput("sshOutput", "SSH setup result: " +
+          ((res && res.output) || JSON.stringify(res, null, 2) || "OK") + "\n");
+        logLine("SSH setup finished.", "okline");
+      })
+      .catch(function(err){
+        appendOutput("sshOutput", "Error: " + ((err && err.message) || String(err)) + "\n");
+        logError("SSH setup failed", err);
+      });
+  });
+  $("sshForm").addEventListener("submit", function(evt){
+    evt.preventDefault();
+    var cmd = $("sshInput").value.trim();
+    if (!cmd) return;
+    sshHistory.push(cmd);
+    sshHistCtl.reset();
+    $("sshInput").value = "";
+    appendOutput("sshOutput", "$ " + cmd + "\n");
+    api("/api/ssh", { body: { command: cmd } })
+      .then(function(res){
+        appendOutput("sshOutput",
+          ((res && res.output != null) ? res.output : JSON.stringify(res, null, 2)) + "\n");
+      })
+      .catch(function(err){
+        appendOutput("sshOutput", "Error: " + ((err && err.message) || String(err)) + "\n");
+        logError("SSH command failed", err);
+      });
+  });
+
+  /* providers */
+  function resetProviderForm(){
+    editingProviderId = null;
+    $("providerName").value = "";
+    $("providerBaseUrl").value = "";
+    $("providerApiKey").value = "";
+    $("providerKeyHint").hidden = true;
+    $("providerCancelBtn").hidden = true;
+    $("providerSaveBtn").textContent = "Add provider";
+  }
+  $("providerCancelBtn").addEventListener("click", resetProviderForm);
+  $("providerSaveBtn").addEventListener("click", function(){
+    var name = $("providerName").value.trim();
+    var baseUrl = $("providerBaseUrl").value.trim().replace(/\/+$/, "");
+    var key = $("providerApiKey").value.trim();
+    if (!name || !baseUrl){
+      logLine("Provider needs a name and a base URL.", "err");
+      $("providerStatus").textContent = "Provider needs a name and a base URL.";
+      return;
+    }
+    if (editingProviderId){
+      var p = findProvider(editingProviderId);
+      if (p){
+        p.name = name;
+        p.base_url = baseUrl;
+        if (key) p.api_key = key; /* blank keeps the stored key */
+      }
+      logLine("Provider updated: " + name, "okline");
+    } else {
+      providers.push({
+        id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        name: name, base_url: baseUrl, api_key: key, models: []
+      });
+      logLine("Provider added: " + name, "okline");
+    }
+    saveProviders(providers);
+    resetProviderForm();
+    renderProviders();
+    renderModelPicker();
+  });
+
+  $("providerList").addEventListener("click", function(evt){
+    var btn = evt.target.closest("[data-prov-action]");
+    if (!btn) return;
+    var card = btn.closest("[data-provider]");
+    var p = card && findProvider(card.getAttribute("data-provider"));
+    if (!p) return;
+    var action = btn.getAttribute("data-prov-action");
+
+    if (action === "delete"){
+      if (!confirm("Delete provider \"" + (p.name || "") + "\" and its stored key?")) return;
+      providers = providers.filter(function(x){ return x.id !== p.id; });
+      if (editingProviderId === p.id) resetProviderForm();
+      saveProviders(providers);
+      renderProviders();
+      renderModelPicker();
+      logLine("Provider deleted: " + (p.name || ""));
+    } else if (action === "edit"){
+      editingProviderId = p.id;
+      $("providerName").value = p.name || "";
+      $("providerBaseUrl").value = p.base_url || "";
+      $("providerApiKey").value = "";
+      $("providerKeyHint").hidden = false;
+      $("providerCancelBtn").hidden = false;
+      $("providerSaveBtn").textContent = "Save changes";
+      $("providerName").focus();
+      $("providerName").scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (action === "fetch"){
+      btn.disabled = true;
+      btn.textContent = "Fetching…";
+      api("/api/ai/models", { body: { base_url: p.base_url, api_key: p.api_key } })
+        .then(function(res){
+          var ids = ((res && res.models) || []).map(function(m){
+            return (typeof m === "string") ? m : (m && m.id);
+          }).filter(Boolean);
+          var existing = {};
+          (p.models || []).forEach(function(m){ existing[m.id] = m; });
+          p.models = ids.map(function(id){
+            return existing[id] || { id: id, alias: "", available: false };
+          });
+          /* keep manual models that the provider did not list */
+          Object.keys(existing).forEach(function(id){
+            if (ids.indexOf(id) === -1) p.models.push(existing[id]);
+          });
+          saveProviders(providers);
+          renderProviders();
+          renderModelPicker();
+          logLine("Fetched " + ids.length + " models from " + (p.name || "provider") +
+                  ". Tick the ones to make available.", "okline");
+          $("providerStatus").textContent = "Fetched " + ids.length + " models from " +
+            (p.name || "provider") + ". Tick the ones to make available.";
+        })
+        .catch(function(err){
+          btn.disabled = false;
+          btn.textContent = "Fetch models";
+          $("providerStatus").textContent = "Fetch models failed: " + ((err && err.message) || String(err));
+          logError("Fetch models failed", err);
+        });
+    } else if (action === "select-all" || action === "select-none"){
+      (p.models || []).forEach(function(m){ m.available = (action === "select-all"); });
+      saveProviders(providers);
+      renderProviders();
+      renderModelPicker();
+    } else if (action === "add-model"){
+      var idInput = card.querySelector("[data-manual-id]");
+      var aliasInput = card.querySelector("[data-manual-alias]");
+      var modelId = idInput.value.trim();
+      if (!modelId){ logLine("Enter a model ID first.", "err"); return; }
+      p.models = p.models || [];
+      var found = null;
+      p.models.forEach(function(m){ if (m.id === modelId) found = m; });
+      if (found){
+        found.alias = aliasInput.value.trim() || found.alias;
+        found.available = true;
+      } else {
+        p.models.push({ id: modelId, alias: aliasInput.value.trim(), available: true });
+      }
+      saveProviders(providers);
+      renderProviders();
+      renderModelPicker();
+      logLine("Model added: " + modelId, "okline");
+    }
+  });
+  $("providerList").addEventListener("change", function(evt){
+    var box = evt.target.closest("[data-model-idx]");
+    if (!box) return;
+    var card = box.closest("[data-provider]");
+    var p = card && findProvider(card.getAttribute("data-provider"));
+    if (!p) return;
+    var m = (p.models || [])[Number(box.getAttribute("data-model-idx"))];
+    if (!m) return;
+    m.available = box.checked;
+    saveProviders(providers);
+    renderModelPicker();
+  });
+
+  /* AI auto control */
+  $("aiStartBtn").addEventListener("click", runAi);
+  $("aiStopBtn").addEventListener("click", function(){
+    ai.stopRequested = true;
+    aiLog("Stop requested — will stop after the current step.");
+    if (ai.confirmResolve){
+      var resolve = ai.confirmResolve;
+      ai.confirmResolve = null;
+      resolve(false);
+    }
+  });
+  $("aiApproveBtn").addEventListener("click", function(){
+    if (ai.confirmResolve){
+      var resolve = ai.confirmResolve;
+      ai.confirmResolve = null;
+      resolve(true);
+    }
+  });
+  $("aiRejectBtn").addEventListener("click", function(){
+    if (ai.confirmResolve){
+      var resolve = ai.confirmResolve;
+      ai.confirmResolve = null;
+      resolve(false);
+    }
+  });
+
+  /* init + polling */
+  renderProviders();
+  renderModelPicker();
+  logLine("JR Android Control loaded. Backend: " + backendBase());
+  checkStatus().then(function(){
+    if (state.connected) refreshScreenshot(false);
+  }).catch(function(err){
+    logError("Backend unreachable", err);
+  });
+
+  setInterval(function(){
+    if ($("autoRefresh").checked && state.connected &&
+        state.activeTab === "control" && !document.hidden){
+      refreshScreenshot(false);
+    }
+  }, 3000);
+  setInterval(function(){
+    checkStatus().catch(function(){});
+  }, 5000);
+  setInterval(updateStale, 1000);
+});
+</script>
+</body>
+</html>
