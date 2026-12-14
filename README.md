@@ -122,6 +122,15 @@ If the hosted page can't reach the backend, open `index.html` locally
 instead, or put the backend behind an HTTPS tunnel/reverse proxy (with a
 token set!).
 
+**One-command HTTPS tunnel:** from the repo root, run
+`powershell -ExecutionPolicy Bypass -File .\start-android-control-tunnel.ps1`
+(Windows) or `bash start-android-control-tunnel.sh` (Linux/macOS). The
+script generates a fresh token, starts the backend, health-checks it,
+prints what to paste into the hosted page, then opens a Pinggy HTTPS
+tunnel (`ssh -p 443 -R0:localhost:8765 free.pinggy.io`, ~60 minutes on
+the free tier). Ctrl+C stops both. A longer-lived alternative is a
+Cloudflare quick tunnel: `cloudflared tunnel --url http://localhost:8765`.
+
 ## AI providers
 
 The AI agent works with any OpenAI-compatible provider (chat completions
